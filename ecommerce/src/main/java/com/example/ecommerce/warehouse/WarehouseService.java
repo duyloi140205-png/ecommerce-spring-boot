@@ -1,7 +1,10 @@
 package com.example.ecommerce.warehouse;
 
+import com.example.ecommerce.warehouse.dto.WarehouseRequest;
+import com.example.ecommerce.warehouse.dto.WarehouseResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+
 import java.util.List;
 
 @Service
@@ -10,36 +13,35 @@ public class WarehouseService {
 
     private final WarehouseRepository warehouseRepository;
 
-    // Lấy tất cả warehouse
-    public List<Warehouse> getAll() {
-        return warehouseRepository.findAll();
+    public List<WarehouseResponse> getAll() {
+        return warehouseRepository.findAll()
+                .stream()
+                .map(WarehouseMapper::toResponse)
+                .toList();
     }
 
-    // Lấy 1 warehouse theo id
     public Warehouse getById(Long id) {
         return warehouseRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Warehouse not found"));
     }
 
-    // Tạo mới warehouse
-    public Warehouse create(Warehouse warehouse) {
-        return warehouseRepository.save(warehouse);
+    public WarehouseResponse getResponseById(Long id) {
+        return WarehouseMapper.toResponse(getById(id));
     }
 
-    // Cập nhật warehouse
-    public Warehouse update(Long id, Warehouse updated) {
+    public WarehouseResponse create(WarehouseRequest request) {
+        Warehouse warehouse = WarehouseMapper.toEntity(request);
+        Warehouse saved = warehouseRepository.save(warehouse);
+        return WarehouseMapper.toResponse(saved);
+    }
+
+    public WarehouseResponse update(Long id, WarehouseRequest request) {
         Warehouse existing = getById(id);
-        existing.setName(updated.getName());
-        existing.setCode(updated.getCode());
-        existing.setProvince(updated.getProvince());
-        existing.setDistrict(updated.getDistrict());
-        existing.setAddress(updated.getAddress());
-        existing.setPhone(updated.getPhone());
-        existing.setIsActive(updated.getIsActive());
-        return warehouseRepository.save(existing);
+        WarehouseMapper.updateEntity(existing, request);
+        Warehouse saved = warehouseRepository.save(existing);
+        return WarehouseMapper.toResponse(saved);
     }
 
-    // Xóa warehouse (soft delete)
     public void delete(Long id) {
         Warehouse existing = getById(id);
         existing.setIsActive(false);
